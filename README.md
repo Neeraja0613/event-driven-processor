@@ -1,734 +1,388 @@
-\# Event-Driven User Activity Processor
+# Event-Driven User Activity Processor
 
+## Overview
 
+This project is a Python-based event-driven microservice that processes user activity events using RabbitMQ and PostgreSQL.
 
-\## Overview
+User activity events are published to a RabbitMQ queue, consumed asynchronously by a Python consumer service, and aggregated into user profiles stored in PostgreSQL.
 
+The project demonstrates key event-driven architecture concepts, including:
 
+* Message queues
+* Asynchronous processing
+* Dead Letter Queues (DLQ)
+* Idempotent event handling
+* Docker containerization
+* Automated testing
 
-This project is a Python-based event-driven microservice that processes user activity events using RabbitMQ and PostgreSQL. User activity events are published to a RabbitMQ queue, consumed asynchronously by a Python consumer service, and stored as aggregated user profiles in PostgreSQL.
+---
 
-
-
-The project demonstrates core event-driven architecture concepts including message queues, asynchronous processing, dead letter queues (DLQ), idempotent event processing, Docker containerization, and automated testing.
-
-
-
-\---
-
-
-
-\## Architecture
-
-
+## Architecture
 
 ```text
-
 +------------+
-
 | Producer   |
-
 +------------+
-
-&#x20;      |
-
-&#x20;      v
-
+       |
+       v
 +----------------------+
-
 | RabbitMQ Queue       |
-
-| user\_activity\_queue  |
-
+| user_activity_queue  |
 +----------------------+
-
-&#x20;      |
-
-&#x20;      v
-
+       |
+       v
 +----------------------+
-
 | Consumer Service     |
-
 +----------------------+
-
-&#x20;      |
-
-&#x20;      v
-
+       |
+       v
 +----------------------+
-
 | PostgreSQL Database  |
-
 +----------------------+
-
-
 
 Failed Messages
-
-&#x20;      |
-
-&#x20;      v
-
+       |
+       v
 +----------------------+
-
 | Dead Letter Queue    |
-
-| user\_activity\_dlq    |
-
+| user_activity_dlq    |
 +----------------------+
-
 ```
 
+---
 
+## Technologies Used
 
-\---
+* Python 3.10
+* RabbitMQ
+* PostgreSQL
+* SQLAlchemy
+* Pika
+* FastAPI
+* Docker
+* Docker Compose
+* Pytest
 
+---
 
+## Features
 
-\## Technologies Used
+* Event-driven architecture
+* RabbitMQ message queue integration
+* PostgreSQL user profile aggregation
+* Dead Letter Queue (DLQ) support
+* Idempotent event processing
+* Dockerized deployment
+* Automated testing with Pytest
+* Environment-based configuration
+* Health check endpoint
 
+---
 
-
-\* Python 3.10
-
-\* RabbitMQ
-
-\* PostgreSQL
-
-\* SQLAlchemy
-
-\* Pika
-
-\* FastAPI
-
-\* Docker
-
-\* Docker Compose
-
-\* Pytest
-
-
-
-\---
-
-
-
-\## Features
-
-
-
-\* Event-driven architecture
-
-\* RabbitMQ message queue integration
-
-\* PostgreSQL user profile storage
-
-\* Dead Letter Queue (DLQ) support
-
-\* Idempotent event processing
-
-\* Dockerized deployment
-
-\* Automated testing using Pytest
-
-\* Environment variable configuration
-
-\* Health endpoint implementation
-
-
-
-\---
-
-
-
-\## Event Schema
-
-
+## Event Schema
 
 Each event follows the structure below:
 
-
-
 ```json
-
 {
-
-&#x20; "event\_id": "UUID",
-
-&#x20; "user\_id": "UUID",
-
-&#x20; "event\_type": "view",
-
-&#x20; "timestamp": "2026-06-25T12:00:00",
-
-&#x20; "payload": {
-
-&#x20;   "page": "/home"
-
-&#x20; }
-
+  "event_id": "UUID",
+  "user_id": "UUID",
+  "event_type": "view",
+  "timestamp": "2026-06-25T12:00:00",
+  "payload": {
+    "page": "/home"
+  }
 }
-
 ```
 
+### Supported Event Types
 
+* `view`
+* `click`
+* `purchase`
 
-Supported event types:
+---
 
+## Database Schema
 
-
-\* view
-
-\* click
-
-\* purchase
-
-
-
-\---
-
-
-
-\## Database Schema
-
-
-
-\### user\_profiles
-
-
+### user_profiles
 
 | Column           | Type               |
-
 | ---------------- | ------------------ |
+| user_id          | UUID (Primary Key) |
+| last_activity_at | TIMESTAMP          |
+| total_events     | INTEGER            |
+| last_event_type  | TEXT               |
+| event_counts     | JSONB              |
 
-| user\_id          | UUID (Primary Key) |
+### processed_events
 
-| last\_activity\_at | TIMESTAMP          |
-
-| total\_events     | INTEGER            |
-
-| last\_event\_type  | TEXT               |
-
-| event\_counts     | JSONB              |
-
-
-
-\### processed\_events
-
-
-
-Used for idempotency.
-
-
+Used to ensure idempotent event processing.
 
 | Column       | Type               |
-
 | ------------ | ------------------ |
+| event_id     | UUID (Primary Key) |
+| processed_at | TIMESTAMP          |
 
-| event\_id     | UUID (Primary Key) |
+---
 
-| processed\_at | TIMESTAMP          |
-
-
-
-\---
-
-
-
-\## Project Structure
-
-
+## Project Structure
 
 ```text
-
 event-driven-service/
-
 │
-
 ├── app/
-
 │   ├── consumer.py
-
 │   ├── db.py
-
 │   └── main.py
-
 │
-
 ├── tests/
-
-│   └── test\_basic.py
-
+│   └── test_basic.py
 │
-
 ├── producer.py
-
-├── bad\_producer.py
-
+├── bad_producer.py
 ├── Dockerfile
-
 ├── docker-compose.yml
-
 ├── init.sql
-
 ├── requirements.txt
-
 ├── .env
-
 ├── .env.example
-
 └── README.md
-
 ```
 
+---
 
+## Setup Instructions
 
-\---
-
-
-
-\## Setup Instructions
-
-
-
-\### Clone Repository
-
-
+### 1. Clone the Repository
 
 ```bash
-
 git clone <repository-url>
-
 cd event-driven-service
-
 ```
 
-
-
-\### Start Services
-
-
+### 2. Start the Services
 
 ```bash
-
 docker-compose up --build -d
-
 ```
 
+This command starts:
 
+* RabbitMQ
+* PostgreSQL
+* Consumer Service
 
-This starts:
+---
 
+## RabbitMQ Management UI
 
-
-\* RabbitMQ
-
-\* PostgreSQL
-
-\* Consumer Service
-
-
-
-\---
-
-
-
-\## RabbitMQ Management UI
-
-
-
-Open:
-
-
+Access the RabbitMQ dashboard at:
 
 ```text
-
 http://localhost:15672
-
 ```
 
-
-
-Credentials:
-
-
+### Default Credentials
 
 ```text
-
 Username: guest
-
 Password: guest
-
 ```
 
+---
 
-
-\---
-
-
-
-\## Generate Events
-
-
+## Generate Sample Events
 
 Run:
 
-
-
 ```bash
-
 python producer.py
-
 ```
-
-
 
 The producer generates:
 
+* 3 unique users
+* 5 events per user
+* Multiple event types
 
-
-\* 3 unique users
-
-\* 5 events per user
-
-\* Multiple event types
-
-
-
-Total events generated:
-
-
+### Total Events Generated
 
 ```text
-
 15 events
-
 ```
 
+---
 
+## Verify Database Updates
 
-\---
-
-
-
-\## Verify Database Updates
-
-
-
-Find PostgreSQL container:
-
-
+### Find the PostgreSQL Container
 
 ```bash
-
 docker ps
-
 ```
 
-
-
-Connect:
-
-
+### Connect to PostgreSQL
 
 ```bash
-
-docker exec -it <postgres\_container\_id> psql -U postgres -d user\_db
-
+docker exec -it <postgres_container_id> psql -U postgres -d user_db
 ```
 
-
-
-Query:
-
-
+### Query User Profiles
 
 ```sql
-
-SELECT \* FROM user\_profiles;
-
+SELECT * FROM user_profiles;
 ```
 
-
-
-Expected:
-
-
+### Expected Result
 
 ```text
-
 3 rows
-
 ```
 
-
-
-Each user should have:
-
-
+Each user profile should contain:
 
 ```text
-
-total\_events = 5
-
+total_events = 5
 ```
 
-
-
-Example:
-
-
+Example `event_counts`:
 
 ```json
-
 {
-
-&#x20; "view": 2,
-
-&#x20; "click": 2,
-
-&#x20; "purchase": 1
-
+  "view": 2,
+  "click": 2,
+  "purchase": 1
 }
-
 ```
 
+---
 
-
-\---
-
-
-
-\## Dead Letter Queue (DLQ)
-
-
+## Dead Letter Queue (DLQ)
 
 Send an invalid event:
 
-
-
 ```bash
-
-python bad\_producer.py
-
+python bad_producer.py
 ```
 
-
-
-Open RabbitMQ UI and navigate to:
-
-
+Open the RabbitMQ Management UI and navigate to:
 
 ```text
-
-Queues → user\_activity\_dlq
-
+Queues → user_activity_dlq
 ```
 
-
-
-Expected:
-
-
+### Expected Result
 
 ```text
-
 Ready = 1
-
 ```
 
+This confirms that failed messages are correctly routed to the Dead Letter Queue.
 
+---
 
-This confirms failed messages are routed to the Dead Letter Queue.
+## Running Tests
 
-
-
-\---
-
-
-
-\## Running Tests
-
-
-
-Install pytest if needed:
-
-
+Install Pytest if needed:
 
 ```bash
-
 pip install pytest
-
 ```
 
-
-
-Run tests:
-
-
+Run the test suite:
 
 ```bash
-
 python -m pytest
-
 ```
 
-
-
-Expected:
-
-
+### Expected Output
 
 ```text
-
 1 passed
-
 ```
 
+---
 
-
-\---
-
-
-
-\## Idempotency
-
-
+## Idempotency
 
 To prevent duplicate event processing:
 
+1. Every successfully processed event is recorded in the `processed_events` table.
+2. Duplicate `event_id` values are ignored.
+3. User profile aggregates are updated only once per unique event.
 
+This guarantees data consistency even if RabbitMQ redelivers messages.
 
-\* Every processed event is stored in the `processed\_events` table.
+---
 
-\* Duplicate `event\_id` values are ignored.
+## Health Endpoint
 
-\* User profile aggregates are updated only once per unique event.
-
-
-
-This ensures data consistency even when RabbitMQ re-delivers messages.
-
-
-
-\---
-
-
-
-\## Health Endpoint
-
-
-
-Health endpoint implementation is available in:
-
-
+The health check endpoint is implemented in:
 
 ```text
-
 app/main.py
-
 ```
 
+### Endpoint
 
-
-Endpoint:
-
-
-
-```text
-
+```http
 GET /health
-
 ```
 
-
-
-Returns:
-
-
+### Response
 
 ```json
-
 {
-
-&#x20; "status": "healthy"
-
+  "status": "healthy"
 }
-
 ```
 
+---
 
-
-\---
-
-
-
-\## Environment Variables
-
-
+## Environment Variables
 
 Example configuration:
 
-
-
 ```env
+POSTGRES_DB=user_db
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
 
-POSTGRES\_DB=user\_db
+RABBITMQ_HOST=rabbitmq
 
-POSTGRES\_USER=postgres
-
-POSTGRES\_PASSWORD=postgres
-
-
-
-RABBITMQ\_HOST=rabbitmq
-
-
-
-DB\_HOST=postgres
-
-DB\_PORT=5432
-
+DB_HOST=postgres
+DB_PORT=5432
 ```
 
+---
 
+## Key Learning Outcomes
 
-\---
+Through this project, you will gain hands-on experience with:
 
+* Event-driven architecture
+* RabbitMQ messaging patterns
+* Dead Letter Queue (DLQ) implementation
+* PostgreSQL integration
+* Idempotent message processing
+* Docker containerization
+* Automated testing with Pytest
+* Microservice design principles
 
+---
 
-\## Key Learning Outcomes
+## Future Enhancements
 
+* Event retry mechanism with exponential backoff
+* Prometheus and Grafana monitoring
+* Kubernetes deployment support
+* Event schema validation using Pydantic
+* Structured logging and distributed tracing
+* CI/CD pipeline integration
 
+---
 
-\* Event-driven architecture
+## Author
 
-\* RabbitMQ messaging patterns
-
-\* Dead Letter Queue implementation
-
-\* PostgreSQL integration
-
-\* Idempotent message processing
-
-\* Docker containerization
-
-\* Automated testing
-
-\* Microservice design principles
-
-
-
-\---
-
-
-
-\## Author
-
-
-
-Neeraja Palla
-
-
-
+**Neeraja Palla**
